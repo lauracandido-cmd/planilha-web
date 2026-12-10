@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dados da Planilha</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f4f6f8;
+      color: #333;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      color: #1a202c;
+    }
+    input[type="text"] {
+      padding: 10px 14px;
+      border: 1px solid #cbd5e0;
+      border-radius: 6px;
+      font-size: 14px;
+      width: 260px;
+    }
+    .table-wrapper {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 14px;
+    }
+    th {
+      background-color: #2b6cb0;
+      color: white;
+      padding: 12px 15px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+    tr:hover {
+      background-color: #edf2f7;
+    }
+    #status {
+      text-align: center;
+      padding: 20px;
+      color: #718096;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>Dados Atualizados</h1>
+    <input type="text" id="searchInput" placeholder="Filtrar resultados..." onkeyup="filtrarTabela()">
+  </div>
+
+  <div id="status">Carregando dados da planilha...</div>
+
+  <div class="table-wrapper">
+    <table id="dataTable" style="display: none;">
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  // URL do CSV publicado no Google Sheets
+  const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?output=csv";
+
+  async function carregarPlanilha() {
+    const statusEl = document.getElementById("status");
+    const tableEl = document.getElementById("dataTable");
+
+    try {
+      // Adiciona um parâmetro de tempo para evitar que o navegador use cache antigo
+      const urlSemCache = `${CSV_URL}&t=${new Date().getTime()}`;
+      const response = await fetch(urlSemCache);
+      
+      if (!response.ok) throw new Error("Erro ao acessar a planilha.");
+      
+      const csvText = await response.text();
+      const linhas = parseCSV(csvText);
+
+      if (linhas.length === 0) {
+        statusEl.textContent = "A planilha está vazia.";
+        return;
+      }
+
+      montarTabela(linhas);
+      statusEl.style.display = "none";
+      tableEl.style.display = "table";
+    } catch (erro) {
+      statusEl.textContent = "Erro ao carregar os dados. Verifique se a planilha continua publicada na web.";
+      console.error(erro);
+    }
+  }
+
+  // Função para ler CSV corretamente (mesmo quando há vírgulas dentro de células com aspas)
+  function parseCSV(texto) {
+    const resultado = [];
+    let linhaAtual = [];
+    let celulaAtual = "";
+    let dentroDeAspas = false;
+
+    for (let i = 0; i < texto.length; i++) {
+      const char = texto[i];
+      const proximoChar = texto[i + 1];
+
+      if (char === '"') {
+        if (dentroDeAspas && proximoChar === '"') {
+          celulaAtual += '"';
+          i++;
+        } else {
+          dentroDeAspas = !dentroDeAspas;
+        }
+      } else if (char === ',' && !dentroDeAspas) {
+        linhaAtual.push(celulaAtual.trim());
+        celulaAtual = "";
+      } else if ((char === '\r' || char === '\n') && !dentroDeAspas) {
+        if (char === '\r' && proximoChar === '\n') i++;
+        linhaAtual.push(celulaAtual.trim());
+        if (linhaAtual.some(c => c !== "")) resultado.push(linhaAtual);
+        linhaAtual = [];
+        celulaAtual = "";
+      } else {
+        celulaAtual += char;
+      }
+    }
+
+    if (celulaAtual || linhaAtual.length > 0) {
+      linhaAtual.push(celulaAtual.trim());
+      if (linhaAtual.some(c => c !== "")) resultado.push(linhaAtual);
+    }
+
+    return resultado;
+  }
+
+  function montarTabela(dados) {
+    const thead = document.getElementById("tableHead");
+    const tbody = document.getElementById("tableBody");
+    
+    // Primeira linha vira o cabeçalho
+    const cabecalho = dados[0];
+    const trHead = document.createElement("tr");
+    cabecalho.forEach(texto => {
+      const th = document.createElement("th");
+      th.textContent = texto;
+      trHead.appendChild(th);
+    });
+    thead.appendChild(trHead);
+
+    // Demais linhas viram o corpo da tabela
+    for (let i = 1; i < dados.length; i++) {
+      const tr = document.createElement("tr");
+      dados[i].forEach(texto => {
+        const td = document.createElement("td");
+        td.textContent = texto;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+  }
+
+  // Filtro de pesquisa em tempo real
+  function filtrarTabela() {
+    const termo = document.getElementById("searchInput").value.toLowerCase();
+    const linhas = document.querySelectorAll("#tableBody tr");
+
+    linhas.forEach(linha => {
+      const textoLinha = linha.textContent.toLowerCase();
+      linha.style.display = textoLinha.includes(termo) ? "" : "none";
+    });
+  }
+
+  carregarPlanilha();
+</script>
+
+</body>
+</html>

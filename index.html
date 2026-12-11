@@ -142,21 +142,10 @@
     }
 
     /* ESTILOS DO PROJETO: ENRIQUECIMENTO AMBIENTAL */
-    .projeto-nome-bloco {
-      font-size: 18px;
-      font-weight: 700;
-      color: #1a365d;
-      margin-bottom: 14px;
-    }
-    .projetos-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
     .projeto-item {
       border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 16px 20px;
+      padding: 20px 22px;
       background-color: #fafbfc;
       display: flex;
       align-items: center;
@@ -171,23 +160,23 @@
       display: flex;
       justify-content: space-between;
       align-items: baseline;
+      flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
-    .projeto-subtitulo {
-      font-size: 15px;
-      font-weight: 600;
-      color: #2d3748;
+    .projeto-titulo {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a365d;
     }
     .projeto-numeros {
       font-size: 16px;
       font-weight: 700;
       color: #1a202c;
-      margin-left: auto;
     }
     .progress-track {
       width: 100%;
-      height: 18px;
+      height: 20px;
       background-color: #e2e8f0;
       border-radius: 999px;
       overflow: hidden;
@@ -300,10 +289,7 @@
       <h2>Projetos</h2>
     </div>
     <div class="status" id="status-projetos">Carregando dados...</div>
-    <div id="conteudo-projetos" style="display: none;">
-      <div class="projeto-nome-bloco">Enriquecimento Ambiental</div>
-      <div class="projetos-grid" id="painel-projetos"></div>
-    </div>
+    <div id="painel-projetos" style="display: none;"></div>
   </div>
 </div>
 
@@ -334,7 +320,7 @@
     statusEl.textContent = "Carregando dados...";
 
     if (id === "projetos") {
-      document.getElementById("conteudo-projetos").style.display = "none";
+      document.getElementById("painel-projetos").style.display = "none";
     } else {
       document.getElementById(`table-${id}`).style.display = "none";
     }
@@ -358,7 +344,7 @@
       if (id === "projetos") {
         montarPainelProjetos(linhas);
         statusEl.style.display = "none";
-        document.getElementById("conteudo-projetos").style.display = "block";
+        document.getElementById("painel-projetos").style.display = "block";
       } else {
         montarTabela(id, linhas[0], linhas.slice(1));
         statusEl.style.display = "none";
@@ -441,13 +427,12 @@
     });
   }
 
+  // Extrai apenas o número de textos como "120 peças", "8", "6", etc.
   function extrairNumero(valor) {
     if (valor === undefined || valor === null) return 0;
-    const texto = String(valor).trim();
-    if (!texto) return 0;
-    // Remove pontos de milhar apenas se houver vírgula decimal ou mais de 3 dígitos agrupados
-    const limpo = texto.replace(/[^0-9.,-]/g, "").replace(",", ".");
-    const num = parseFloat(limpo);
+    const match = String(valor).match(/-?\d+(?:[.,]\d+)?/);
+    if (!match) return 0;
+    const num = parseFloat(match[0].replace(",", "."));
     return isNaN(num) ? 0 : num;
   }
 
@@ -459,82 +444,55 @@
       .trim();
   }
 
+  // Lê a estrutura vertical (Coluna A = rótulo | Coluna B = valor)
   function montarPainelProjetos(todasLinhas) {
     const container = document.getElementById("painel-projetos");
     container.innerHTML = "";
 
-    // Procura em qual linha está o cabeçalho ("Total efetivo", "Demanda", "Com defeito"),
-    // pois pode haver uma linha de título ("Enriquecimento Ambiental") acima do cabeçalho na planilha!
-    let linhaCabecalhoIdx = -1;
-    let idxEfetivo = -1;
-    let idxDemanda = -1;
-    let idxDefeito = -1;
+    let tituloProjeto = "Enriquecimento Ambiental";
+    let demanda = 0;
+    let efetivo = 0;
+    let defeitos = 0;
 
-    for (let i = 0; i < Math.min(todasLinhas.length, 10); i++) {
-      const colsNorm = todasLinhas[i].map(normalizarTexto);
-      const e = colsNorm.findIndex(h => h.includes("efetivo"));
-      const d = colsNorm.findIndex(h => h.includes("demanda"));
-      const def = colsNorm.findIndex(h => h.includes("defeito"));
+    todasLinhas.forEach((linha, idx) => {
+      const colA = (linha[0] || "").trim();
+      const colB = (linha[1] || "").trim();
+      const rotuloNorm = normalizarTexto(colA);
 
-      if (e !== -1 || d !== -1 || def !== -1) {
-        linhaCabecalhoIdx = i;
-        idxEfetivo = e;
-        idxDemanda = d;
-        idxDefeito = def;
-        break;
+      if (idx === 0 && colA !== "" && colB === "") {
+        tituloProjeto = colA;
+      } else if (rotuloNorm.includes("demanda")) {
+        demanda = extrairNumero(colB);
+      } else if (rotuloNorm.includes("efetivo")) {
+        efetivo = extrairNumero(colB);
+      } else if (rotuloNorm.includes("defeito")) {
+        defeitos = extrairNumero(colB);
       }
-    }
-
-    // Caso não encontre os nomes exatos, assume linha 0 como cabeçalho
-    if (linhaCabecalhoIdx === -1) {
-      linhaCabecalhoIdx = 0;
-    }
-
-    const cabecalho = todasLinhas[linhaCabecalhoIdx];
-    const dados = todasLinhas.slice(linhaCabecalhoIdx + 1);
-
-    const indicesNumericos = new Set([idxEfetivo, idxDemanda, idxDefeito]);
-    const idxItem = cabecalho.findIndex((h, idx) => !indicesNumericos.has(idx) && normalizarTexto(h) !== "");
-
-    dados.forEach(linha => {
-      if (linha.every(c => c.trim() === "")) return;
-
-      const efetivo = idxEfetivo !== -1 ? extrairNumero(linha[idxEfetivo]) : 0;
-      const demanda = idxDemanda !== -1 ? extrairNumero(linha[idxDemanda]) : 0;
-      const defeitos = idxDefeito !== -1 ? extrairNumero(linha[idxDefeito]) : 0;
-
-      // Ignora linhas de resumo ou linhas onde todos os números são zero e não há nome de item
-      const textoItem = (idxItem !== -1 && linha[idxItem]) ? linha[idxItem].trim() : "";
-      if (efetivo === 0 && demanda === 0 && defeitos === 0 && textoItem === "") return;
-
-      const pctBarra = demanda > 0 ? Math.min(100, Math.max(0, (efetivo / demanda) * 100)) : 0;
-      const concluido = demanda > 0 && efetivo >= demanda;
-
-      const rotuloItem = textoItem !== ""
-        ? `<div class="projeto-subtitulo">${escapeHtml(textoItem)}</div>`
-        : "";
-
-      const card = document.createElement("div");
-      card.className = "projeto-item";
-
-      card.innerHTML = `
-        <div class="projeto-main">
-          <div class="projeto-top">
-            ${rotuloItem}
-            <div class="projeto-numeros">${efetivo} / ${demanda}</div>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill ${concluido ? "concluido" : ""}" style="width: ${pctBarra}%;"></div>
-          </div>
-        </div>
-        <div class="defeito-box ${defeitos === 0 ? "sem-defeito" : ""}">
-          <div class="defeito-valor">${defeitos}</div>
-          <div class="defeito-label">Com defeito</div>
-        </div>
-      `;
-
-      container.appendChild(card);
     });
+
+    const pctBarra = demanda > 0 ? Math.min(100, Math.max(0, (efetivo / demanda) * 100)) : 0;
+    const concluido = demanda > 0 && efetivo >= demanda;
+
+    const card = document.createElement("div");
+    card.className = "projeto-item";
+
+    card.innerHTML = `
+      <div class="projeto-main">
+        <div class="projeto-top">
+          <div class="projeto-titulo">${escapeHtml(tituloProjeto)}</div>
+          <div class="projeto-numeros">${efetivo} / ${demanda}</div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ${concluido ? "concluido" : ""}" style="width: ${pctBarra}%;"></div>
+        </div>
+      </div>
+      <div class="defeito-box ${defeitos === 0 ? "sem-defeito" : ""}">
+        <div class="defeito-valor">${defeitos}</div>
+        <div class="defeito-label">Com defeito</div>
+      </div>
+    `;
+
+    container.appendChild(card);
   }
 
   function escapeHtml(texto) {

@@ -34,6 +34,20 @@
       font-size: 26px;
       letter-spacing: -0.3px;
     }
+    .btn-refresh {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-refresh:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
     .tabs {
       display: flex;
       gap: 10px;
@@ -118,6 +132,13 @@
       text-align: center;
       padding: 20px;
       color: #718096;
+      font-size: 14px;
+    }
+    .status.erro {
+      color: #c53030;
+      background-color: #fff5f5;
+      border: 1px solid #feb2b2;
+      border-radius: 6px;
     }
   </style>
 </head>
@@ -126,27 +147,28 @@
 <div class="container">
   <div class="page-header">
     <h1>Inventário LITS</h1>
+    <button class="btn-refresh" onclick="carregarTodas()">↻ Atualizar Dados</button>
   </div>
 
-  <!-- Navegação por abas para alternar ou ver tudo -->
+  <!-- Navegação por abas -->
   <div class="tabs">
     <button class="tab-btn active" onclick="mostrarAba('todas', this)">Ver Tudo</button>
-    <button class="tab-btn" onclick="mostrarAba('sec-principal', this)">Inventário Principal</button>
+    <button class="tab-btn" onclick="mostrarAba('sec-impressoras', this)">Impressoras</button>
     <button class="tab-btn" onclick="mostrarAba('sec-filamentos', this)">Filamentos</button>
-    <button class="tab-btn" onclick="mostrarAba('sec-projetos', this)">Projetos em Andamento</button>
+    <button class="tab-btn" onclick="mostrarAba('sec-projetos', this)">Projetos</button>
   </div>
 
-  <!-- SEÇÃO 1: Tabela Original -->
-  <div class="card secao" id="sec-principal">
+  <!-- SEÇÃO 1: Impressoras (gid=0) -->
+  <div class="card secao" id="sec-impressoras">
     <div class="section-header">
-      <h2>Inventário Principal</h2>
-      <input type="text" placeholder="Filtrar inventário..." onkeyup="filtrarTabela('body-principal', this.value)">
+      <h2>Impressoras</h2>
+      <input type="text" placeholder="Filtrar impressoras..." onkeyup="filtrarTabela('body-impressoras', this.value)">
     </div>
-    <div class="status" id="status-principal">Carregando dados...</div>
+    <div class="status" id="status-impressoras">Carregando dados...</div>
     <div class="table-wrapper">
-      <table id="table-principal" style="display: none;">
-        <thead id="head-principal"></thead>
-        <tbody id="body-principal"></tbody>
+      <table id="table-impressoras" style="display: none;">
+        <thead id="head-impressoras"></thead>
+        <tbody id="body-impressoras"></tbody>
       </table>
     </div>
   </div>
@@ -166,10 +188,10 @@
     </div>
   </div>
 
-  <!-- SEÇÃO 3: Projetos em Andamento (gid=2130623678) -->
+  <!-- SEÇÃO 3: Projetos (gid=2130623678) -->
   <div class="card secao" id="sec-projetos">
     <div class="section-header">
-      <h2>Projetos em Andamento</h2>
+      <h2>Projetos</h2>
       <input type="text" placeholder="Filtrar projetos..." onkeyup="filtrarTabela('body-projetos', this.value)">
     </div>
     <div class="status" id="status-projetos">Carregando dados...</div>
@@ -183,10 +205,10 @@
 </div>
 
 <script>
-  // Configuração das 3 fontes de dados do Google Planilhas
+  // Configuração exata das 3 abas publicadas do Google Planilhas
   const TABELAS = [
     {
-      id: "principal",
+      id: "impressoras",
       url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=0&single=true&output=csv"
     },
     {
@@ -199,24 +221,39 @@
     }
   ];
 
-  async function carregarTodas() {
-    for (const item of TABELAS) {
-      await carregarPlanilha(item.id, item.url);
-    }
+  // Carrega as 3 tabelas simultaneamente (em paralelo)
+  function carregarTodas() {
+    TABELAS.forEach(item => carregarPlanilha(item.id, item.url));
   }
 
   async function carregarPlanilha(id, csvUrl) {
     const statusEl = document.getElementById(`status-${id}`);
     const tableEl = document.getElementById(`table-${id}`);
 
-    try {
-      const separador = csvUrl.includes("?") ? "&" : "?";
-      const urlSemCache = `${csvUrl}${separador}t=${new Date().getTime()}`;
-      const response = await fetch(urlSemCache);
+    statusEl.className = "status";
+    statusEl.style.display = "block";
+    statusEl.textContent = "Carregando dados...";
+    tableEl.style.display = "none";
 
-      if (!response.ok) throw new Error("Erro ao acessar a planilha.");
+    try {
+      const urlSemCache = `${csvUrl}&t=${Date.now()}`;
+      const response = await fetch(urlSemCache, {
+        method: "GET",
+        cache: "no-store",
+        redirect: "follow"
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
 
       const csvText = await response.text();
+
+      // Verifica se o Google retornou uma página HTML de login/erro em vez de CSV
+      if (csvText.trim().startsWith("<!DOCTYPE html") || csvText.trim().startsWith("<html")) {
+        throw new Error("A aba não está publicada publicamente como CSV (retornou HTML).");
+      }
+
       const linhas = parseCSV(csvText);
 
       if (linhas.length === 0) {
@@ -228,7 +265,8 @@
       statusEl.style.display = "none";
       tableEl.style.display = "table";
     } catch (erro) {
-      statusEl.textContent = "Erro ao carregar os dados. Verifique se esta aba está publicada na web.";
+      statusEl.className = "status erro";
+      statusEl.textContent = `Não foi possível carregar (${erro.message}). Verifique se a aba está publicada na web em Arquivo > Compartilhar > Publicar na web.`;
       console.error(`Erro na tabela ${id}:`, erro);
     }
   }
@@ -276,7 +314,13 @@
     const thead = document.getElementById(`head-${id}`);
     const tbody = document.getElementById(`body-${id}`);
 
+    // Limpa conteúdo anterior antes de reconstruir
+    thead.innerHTML = "";
+    tbody.innerHTML = "";
+
     const cabecalho = dados[0];
+    const numColunas = cabecalho.length;
+
     const trHead = document.createElement("tr");
     cabecalho.forEach(texto => {
       const th = document.createElement("th");
@@ -287,11 +331,11 @@
 
     for (let i = 1; i < dados.length; i++) {
       const tr = document.createElement("tr");
-      dados[i].forEach(texto => {
+      for (let c = 0; c < numColunas; c++) {
         const td = document.createElement("td");
-        td.textContent = texto;
+        td.textContent = dados[i][c] !== undefined ? dados[i][c] : "";
         tr.appendChild(td);
-      });
+      }
       tbody.appendChild(tr);
     }
   }
@@ -311,11 +355,7 @@
     botao.classList.add("active");
 
     document.querySelectorAll(".secao").forEach(sec => {
-      if (secaoId === "todas" || sec.id === secaoId) {
-        sec.style.display = "block";
-      } else {
-        sec.style.display = "none";
-      }
+      sec.style.display = (secaoId === "todas" || sec.id === secaoId) ? "block" : "none";
     });
   }
 

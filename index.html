@@ -140,6 +140,134 @@
       border: 1px solid #feb2b2;
       border-radius: 6px;
     }
+
+    /* ESTILOS VISUAIS DOS PROJETOS */
+    .projetos-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .projeto-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 18px 20px;
+      background-color: #fafbfc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    .projeto-item:hover {
+      border-color: #cbd5e0;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+    }
+    .projeto-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .projeto-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .projeto-titulo {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1a202c;
+    }
+    .projeto-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .meta-tag {
+      font-size: 12px;
+      background: #edf2f7;
+      color: #4a5568;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .projeto-numeros {
+      font-size: 14px;
+      color: #2d3748;
+      font-weight: 600;
+    }
+    .projeto-numeros span.pct {
+      color: #2b6cb0;
+      margin-left: 6px;
+      font-weight: 700;
+    }
+    .projeto-numeros.concluido span.pct {
+      color: #2f855a;
+    }
+    .progress-track {
+      width: 100%;
+      height: 16px;
+      background-color: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3182ce, #2b6cb0);
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+    .progress-fill.concluido {
+      background: linear-gradient(90deg, #38a169, #2f855a);
+    }
+    .defeito-box {
+      flex-shrink: 0;
+      width: 86px;
+      height: 76px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      border: 1px solid #feb2b2;
+      background-color: #fff5f5;
+      color: #c53030;
+    }
+    .defeito-box.sem-defeito {
+      border-color: #e2e8f0;
+      background-color: #f7fafc;
+      color: #718096;
+    }
+    .defeito-valor {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .defeito-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 4px;
+    }
+    @media (max-width: 600px) {
+      .projeto-item {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .defeito-box {
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        gap: 8px;
+        padding: 10px;
+        box-sizing: border-box;
+      }
+    }
   </style>
 </head>
 <body>
@@ -150,7 +278,6 @@
     <button class="btn-refresh" onclick="carregarTodas()">↻ Atualizar Dados</button>
   </div>
 
-  <!-- Navegação por abas -->
   <div class="tabs">
     <button class="tab-btn active" onclick="mostrarAba('todas', this)">Ver Tudo</button>
     <button class="tab-btn" onclick="mostrarAba('sec-impressoras', this)">Impressoras</button>
@@ -158,7 +285,7 @@
     <button class="tab-btn" onclick="mostrarAba('sec-projetos', this)">Projetos</button>
   </div>
 
-  <!-- SEÇÃO 1: Impressoras (gid=0) -->
+  <!-- SEÇÃO 1: Impressoras -->
   <div class="card secao" id="sec-impressoras">
     <div class="section-header">
       <h2>Impressoras</h2>
@@ -173,7 +300,7 @@
     </div>
   </div>
 
-  <!-- SEÇÃO 2: Filamentos (gid=726865768) -->
+  <!-- SEÇÃO 2: Filamentos -->
   <div class="card secao" id="sec-filamentos">
     <div class="section-header">
       <h2>Filamentos</h2>
@@ -188,138 +315,113 @@
     </div>
   </div>
 
-  <!-- SEÇÃO 3: Projetos (gid=2130623678) -->
+  <!-- SEÇÃO 3: Projetos (Painel Visual) -->
   <div class="card secao" id="sec-projetos">
     <div class="section-header">
       <h2>Projetos</h2>
-      <input type="text" placeholder="Filtrar projetos..." onkeyup="filtrarTabela('body-projetos', this.value)">
+      <input type="text" placeholder="Filtrar projetos..." onkeyup="filtrarProjetos(this.value)">
     </div>
     <div class="status" id="status-projetos">Carregando dados...</div>
-    <div class="table-wrapper">
-      <table id="table-projetos" style="display: none;">
-        <thead id="head-projetos"></thead>
-        <tbody id="body-projetos"></tbody>
-      </table>
-    </div>
+    <div class="projetos-grid" id="painel-projetos" style="display: none;"></div>
   </div>
 </div>
 
 <script>
-  // Configuração exata das 3 abas publicadas do Google Planilhas
+  const DOC_ID = "2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR";
+
   const TABELAS = [
-    {
-      id: "impressoras",
-      url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=0&single=true&output=csv"
-    },
-    {
-      id: "filamentos",
-      url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=726865768&single=true&output=csv"
-    },
-    {
-      id: "projetos",
-      url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=2130623678&single=true&output=csv"
-    }
+    { id: "impressoras", gid: "0" },
+    { id: "filamentos", gid: "726865768" },
+    { id: "projetos", gid: "2130623678" }
   ];
 
-  // Carrega as 3 tabelas simultaneamente (em paralelo)
-  function carregarTodas() {
-    TABELAS.forEach(item => carregarPlanilha(item.id, item.url));
-  }
+  window.google = window.google || {};
+  window.google.visualization = window.google.visualization || {};
+  window.google.visualization.Query = window.google.visualization.Query || {};
 
-  async function carregarPlanilha(id, csvUrl) {
-    const statusEl = document.getElementById(`status-${id}`);
-    const tableEl = document.getElementById(`table-${id}`);
+  const callbacksPendentes = {};
 
-    statusEl.className = "status";
-    statusEl.style.display = "block";
-    statusEl.textContent = "Carregando dados...";
-    tableEl.style.display = "none";
+  window.google.visualization.Query.setResponse = function(resposta) {
+    const reqId = resposta.reqId;
+    const tabelaId = callbacksPendentes[reqId];
+    if (!tabelaId) return;
 
-    try {
-      const urlSemCache = `${csvUrl}&t=${Date.now()}`;
-      const response = await fetch(urlSemCache, {
-        method: "GET",
-        cache: "no-store",
-        redirect: "follow"
-      });
+    delete callbacksPendentes[reqId];
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
+    const statusEl = document.getElementById(`status-${tabelaId}`);
 
-      const csvText = await response.text();
-
-      // Verifica se o Google retornou uma página HTML de login/erro em vez de CSV
-      if (csvText.trim().startsWith("<!DOCTYPE html") || csvText.trim().startsWith("<html")) {
-        throw new Error("A aba não está publicada publicamente como CSV (retornou HTML).");
-      }
-
-      const linhas = parseCSV(csvText);
-
-      if (linhas.length === 0) {
-        statusEl.textContent = "Esta aba está vazia.";
-        return;
-      }
-
-      montarTabela(id, linhas);
-      statusEl.style.display = "none";
-      tableEl.style.display = "table";
-    } catch (erro) {
+    if (resposta.status === "error") {
       statusEl.className = "status erro";
-      statusEl.textContent = `Não foi possível carregar (${erro.message}). Verifique se a aba está publicada na web em Arquivo > Compartilhar > Publicar na web.`;
-      console.error(`Erro na tabela ${id}:`, erro);
+      statusEl.textContent = "O Google recusou o acesso. Verifique em Arquivo > Compartilhar > Publicar na web se 'Documento inteiro' está publicado.";
+      return;
     }
-  }
 
-  function parseCSV(texto) {
-    const resultado = [];
-    let linhaAtual = [];
-    let celulaAtual = "";
-    let dentroDeAspas = false;
+    const cols = resposta.table.cols.map(c => c.label || "");
+    const rows = resposta.table.rows.map(r =>
+      r.c.map(celula => {
+        if (!celula) return "";
+        return celula.f !== undefined && celula.f !== null ? String(celula.f) : (celula.v !== null ? String(celula.v) : "");
+      })
+    );
 
-    for (let i = 0; i < texto.length; i++) {
-      const char = texto[i];
-      const proximoChar = texto[i + 1];
+    let cabecalho = cols;
+    let corpo = rows;
+    if (cols.every(c => c === "") && rows.length > 0) {
+      cabecalho = rows[0];
+      corpo = rows.slice(1);
+    }
 
-      if (char === '"') {
-        if (dentroDeAspas && proximoChar === '"') {
-          celulaAtual += '"';
-          i++;
-        } else {
-          dentroDeAspas = !dentroDeAspas;
-        }
-      } else if (char === ',' && !dentroDeAspas) {
-        linhaAtual.push(celulaAtual.trim());
-        celulaAtual = "";
-      } else if ((char === '\r' || char === '\n') && !dentroDeAspas) {
-        if (char === '\r' && proximoChar === '\n') i++;
-        linhaAtual.push(celulaAtual.trim());
-        if (linhaAtual.some(c => c !== "")) resultado.push(linhaAtual);
-        linhaAtual = [];
-        celulaAtual = "";
+    if (cabecalho.length === 0 && corpo.length === 0) {
+      statusEl.textContent = "Esta aba está vazia.";
+      return;
+    }
+
+    if (tabelaId === "projetos") {
+      montarPainelProjetos(cabecalho, corpo);
+      statusEl.style.display = "none";
+      document.getElementById("painel-projetos").style.display = "flex";
+    } else {
+      montarTabela(tabelaId, cabecalho, corpo);
+      statusEl.style.display = "none";
+      document.getElementById(`table-${tabelaId}`).style.display = "table";
+    }
+  };
+
+  function carregarTodas() {
+    document.querySelectorAll("script[data-gviz]").forEach(s => s.remove());
+
+    TABELAS.forEach((item, index) => {
+      const statusEl = document.getElementById(`status-${item.id}`);
+      statusEl.className = "status";
+      statusEl.style.display = "block";
+      statusEl.textContent = "Carregando dados...";
+
+      if (item.id === "projetos") {
+        document.getElementById("painel-projetos").style.display = "none";
       } else {
-        celulaAtual += char;
+        document.getElementById(`table-${item.id}`).style.display = "none";
       }
-    }
 
-    if (celulaAtual || linhaAtual.length > 0) {
-      linhaAtual.push(celulaAtual.trim());
-      if (linhaAtual.some(c => c !== "")) resultado.push(linhaAtual);
-    }
+      const reqId = String(index + 1);
+      callbacksPendentes[reqId] = item.id;
 
-    return resultado;
+      const script = document.createElement("script");
+      script.setAttribute("data-gviz", item.id);
+      script.src = `https://docs.google.com/spreadsheets/d/e/${DOC_ID}/gviz/tq?gid=${item.gid}&tqx=reqId:${reqId};out:json&t=${Date.now()}`;
+      script.onerror = function() {
+        statusEl.className = "status erro";
+        statusEl.textContent = "Falha de conexão com o Google Planilhas. Verifique sua internet.";
+      };
+      document.body.appendChild(script);
+    });
   }
 
-  function montarTabela(id, dados) {
+  function montarTabela(id, cabecalho, linhas) {
     const thead = document.getElementById(`head-${id}`);
     const tbody = document.getElementById(`body-${id}`);
 
-    // Limpa conteúdo anterior antes de reconstruir
     thead.innerHTML = "";
     tbody.innerHTML = "";
-
-    const cabecalho = dados[0];
-    const numColunas = cabecalho.length;
 
     const trHead = document.createElement("tr");
     cabecalho.forEach(texto => {
@@ -329,15 +431,99 @@
     });
     thead.appendChild(trHead);
 
-    for (let i = 1; i < dados.length; i++) {
+    linhas.forEach(linha => {
+      if (linha.every(c => c.trim() === "")) return;
       const tr = document.createElement("tr");
-      for (let c = 0; c < numColunas; c++) {
+      for (let c = 0; c < cabecalho.length; c++) {
         const td = document.createElement("td");
-        td.textContent = dados[i][c] !== undefined ? dados[i][c] : "";
+        td.textContent = linha[c] !== undefined ? linha[c] : "";
         tr.appendChild(td);
       }
       tbody.appendChild(tr);
-    }
+    });
+  }
+
+  // Extrai número limpo de textos como "120", "120 un", "1.200", etc.
+  function extrairNumero(valor) {
+    if (!valor) return 0;
+    const limpo = String(valor).replace(/\./g, "").replace(",", ".").replace(/[^0-9.-]/g, "");
+    const num = parseFloat(limpo);
+    return isNaN(num) ? 0 : num;
+  }
+
+  function montarPainelProjetos(cabecalho, linhas) {
+    const container = document.getElementById("painel-projetos");
+    container.innerHTML = "";
+
+    const headersLower = cabecalho.map(h => h.toLowerCase().trim());
+
+    // Identifica automaticamente as colunas pelos nomes (com fallback por posição)
+    let idxNome = headersLower.findIndex(h => h.includes("projeto") || h.includes("nome") || h.includes("peça") || h.includes("item") || h.includes("descri"));
+    let idxEfetivo = headersLower.findIndex(h => h.includes("efetivo") || h.includes("feito") || h.includes("produz") || h.includes("conclu") || h.includes("atual"));
+    let idxDemanda = headersLower.findIndex(h => h.includes("demanda") || h.includes("meta") || h.includes("necess") || h.includes("total") || h.includes("pedido"));
+    let idxDefeito = headersLower.findIndex(h => h.includes("defeito") || h.includes("falha") || h.includes("refugo") || h.includes("erro") || h.includes("perda"));
+
+    if (idxNome === -1) idxNome = 0;
+    if (idxEfetivo === -1) idxEfetivo = cabecalho.length > 1 ? 1 : 0;
+    if (idxDemanda === -1) idxDemanda = cabecalho.length > 2 ? 2 : 1;
+    if (idxDefeito === -1) idxDefeito = cabecalho.length > 3 ? 3 : -1;
+
+    const indicesUsados = new Set([idxNome, idxEfetivo, idxDemanda, idxDefeito]);
+
+    linhas.forEach(linha => {
+      if (linha.every(c => c.trim() === "")) return;
+
+      const nome = linha[idxNome] || "Projeto sem nome";
+      const efetivo = extrairNumero(linha[idxEfetivo]);
+      const demanda = extrairNumero(linha[idxDemanda]);
+      const defeitos = idxDefeito !== -1 && linha[idxDefeito] !== undefined ? extrairNumero(linha[idxDefeito]) : 0;
+
+      const pctReal = demanda > 0 ? Math.round((efetivo / demanda) * 100) : 0;
+      const pctBarra = Math.min(100, Math.max(0, pctReal));
+      const concluido = demanda > 0 && efetivo >= demanda;
+
+      // Coleta outras colunas extras da planilha (ex: responsável, prazo, material) como tags
+      const extras = [];
+      cabecalho.forEach((colNome, idx) => {
+        if (!indicesUsados.has(idx) && colNome && linha[idx] && linha[idx].trim() !== "") {
+          extras.push(`${colNome}: ${linha[idx]}`);
+        }
+      });
+
+      const card = document.createElement("div");
+      card.className = "projeto-item";
+
+      const extrasHtml = extras.length > 0
+        ? `<div class="projeto-meta">${extras.map(e => `<span class="meta-tag">${escapeHtml(e)}</span>`).join("")}</div>`
+        : "";
+
+      card.innerHTML = `
+        <div class="projeto-main">
+          <div class="projeto-top">
+            <div class="projeto-titulo">${escapeHtml(nome)}</div>
+            <div class="projeto-numeros ${concluido ? "concluido" : ""}">
+              ${efetivo} / ${demanda} <span class="pct">(${pctReal}%)</span>
+            </div>
+          </div>
+          ${extrasHtml}
+          <div class="progress-track" title="${efetivo} efetivo de ${demanda} demanda">
+            <div class="progress-fill ${concluido ? "concluido" : ""}" style="width: ${pctBarra}%;"></div>
+          </div>
+        </div>
+        <div class="defeito-box ${defeitos === 0 ? "sem-defeito" : ""}" title="Peças com defeito">
+          <div class="defeito-valor">${defeitos}</div>
+          <div class="defeito-label">Defeitos</div>
+        </div>
+      `;
+
+      container.appendChild(card);
+    });
+  }
+
+  function escapeHtml(texto) {
+    const div = document.createElement("div");
+    div.textContent = texto;
+    return div.innerHTML;
   }
 
   function filtrarTabela(tbodyId, termo) {
@@ -347,6 +533,16 @@
     linhas.forEach(linha => {
       const textoLinha = linha.textContent.toLowerCase();
       linha.style.display = textoLinha.includes(filtro) ? "" : "none";
+    });
+  }
+
+  function filtrarProjetos(termo) {
+    const filtro = termo.toLowerCase();
+    const cards = document.querySelectorAll("#painel-projetos .projeto-item");
+
+    cards.forEach(card => {
+      const textoCard = card.textContent.toLowerCase();
+      card.style.display = textoCard.includes(filtro) ? "flex" : "none";
     });
   }
 

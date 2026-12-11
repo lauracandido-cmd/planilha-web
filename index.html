@@ -141,26 +141,27 @@
       border-radius: 6px;
     }
 
-    /* ESTILOS VISUAIS DOS PROJETOS */
+    /* ESTILOS DO PROJETO: ENRIQUECIMENTO AMBIENTAL */
+    .projeto-nome-bloco {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a365d;
+      margin-bottom: 14px;
+    }
     .projetos-grid {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
     .projeto-item {
       border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 18px 20px;
+      padding: 16px 20px;
       background-color: #fafbfc;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 24px;
-      transition: box-shadow 0.2s, border-color 0.2s;
-    }
-    .projeto-item:hover {
-      border-color: #cbd5e0;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
     }
     .projeto-main {
       flex: 1;
@@ -170,48 +171,26 @@
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
-    .projeto-titulo {
+    .projeto-subtitulo {
+      font-size: 15px;
+      font-weight: 600;
+      color: #2d3748;
+    }
+    .projeto-numeros {
       font-size: 16px;
       font-weight: 700;
       color: #1a202c;
-    }
-    .projeto-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .meta-tag {
-      font-size: 12px;
-      background: #edf2f7;
-      color: #4a5568;
-      padding: 3px 8px;
-      border-radius: 4px;
-    }
-    .projeto-numeros {
-      font-size: 14px;
-      color: #2d3748;
-      font-weight: 600;
-    }
-    .projeto-numeros span.pct {
-      color: #2b6cb0;
-      margin-left: 6px;
-      font-weight: 700;
-    }
-    .projeto-numeros.concluido span.pct {
-      color: #2f855a;
+      margin-left: auto;
     }
     .progress-track {
       width: 100%;
-      height: 16px;
+      height: 18px;
       background-color: #e2e8f0;
       border-radius: 999px;
       overflow: hidden;
-      position: relative;
     }
     .progress-fill {
       height: 100%;
@@ -224,8 +203,8 @@
     }
     .defeito-box {
       flex-shrink: 0;
-      width: 86px;
-      height: 76px;
+      width: 96px;
+      height: 82px;
       border-radius: 8px;
       display: flex;
       flex-direction: column;
@@ -243,16 +222,16 @@
       color: #718096;
     }
     .defeito-valor {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 800;
       line-height: 1.1;
     }
     .defeito-label {
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
-      margin-top: 4px;
+      letter-spacing: 0.3px;
+      margin-top: 5px;
     }
     @media (max-width: 600px) {
       .projeto-item {
@@ -315,14 +294,16 @@
     </div>
   </div>
 
-  <!-- SEÇÃO 3: Projetos (Painel Visual) -->
+  <!-- SEÇÃO 3: Projetos -->
   <div class="card secao" id="sec-projetos">
     <div class="section-header">
       <h2>Projetos</h2>
-      <input type="text" placeholder="Filtrar projetos..." onkeyup="filtrarProjetos(this.value)">
     </div>
     <div class="status" id="status-projetos">Carregando dados...</div>
-    <div class="projetos-grid" id="painel-projetos" style="display: none;"></div>
+    <div id="conteudo-projetos" style="display: none;">
+      <div class="projeto-nome-bloco">Enriquecimento Ambiental</div>
+      <div class="projetos-grid" id="painel-projetos"></div>
+    </div>
   </div>
 </div>
 
@@ -353,7 +334,7 @@
     statusEl.textContent = "Carregando dados...";
 
     if (id === "projetos") {
-      document.getElementById("painel-projetos").style.display = "none";
+      document.getElementById("conteudo-projetos").style.display = "none";
     } else {
       document.getElementById(`table-${id}`).style.display = "none";
     }
@@ -377,7 +358,7 @@
       if (id === "projetos") {
         montarPainelProjetos(linhas[0], linhas.slice(1));
         statusEl.style.display = "none";
-        document.getElementById("painel-projetos").style.display = "flex";
+        document.getElementById("conteudo-projetos").style.display = "block";
       } else {
         montarTabela(id, linhas[0], linhas.slice(1));
         statusEl.style.display = "none";
@@ -473,60 +454,45 @@
 
     const headersLower = cabecalho.map(h => h.toLowerCase().trim());
 
-    let idxNome = headersLower.findIndex(h => h.includes("projeto") || h.includes("nome") || h.includes("peça") || h.includes("item") || h.includes("descri"));
-    let idxEfetivo = headersLower.findIndex(h => h.includes("efetivo") || h.includes("feito") || h.includes("produz") || h.includes("conclu") || h.includes("atual"));
-    let idxDemanda = headersLower.findIndex(h => h.includes("demanda") || h.includes("meta") || h.includes("necess") || h.includes("total") || h.includes("pedido"));
-    let idxDefeito = headersLower.findIndex(h => h.includes("defeito") || h.includes("falha") || h.includes("refugo") || h.includes("erro") || h.includes("perda"));
+    // Busca exata pelos nomes das colunas informados: "Total efetivo", "Demanda" e "Com defeito"
+    let idxEfetivo = headersLower.findIndex(h => h === "total efetivo" || h.includes("total efetivo") || h.includes("efetivo"));
+    let idxDemanda = headersLower.findIndex(h => h === "demanda" || h.includes("demanda"));
+    let idxDefeito = headersLower.findIndex(h => h === "com defeito" || h.includes("com defeito") || h.includes("defeito"));
 
-    if (idxNome === -1) idxNome = 0;
-    if (idxEfetivo === -1) idxEfetivo = cabecalho.length > 1 ? 1 : 0;
-    if (idxDemanda === -1) idxDemanda = cabecalho.length > 2 ? 2 : 1;
-    if (idxDefeito === -1) idxDefeito = cabecalho.length > 3 ? 3 : -1;
-
-    const indicesUsados = new Set([idxNome, idxEfetivo, idxDemanda, idxDefeito]);
+    // Identifica se existe alguma coluna de item/peça além das três colunas numéricas
+    const indicesNumericos = new Set([idxEfetivo, idxDemanda, idxDefeito]);
+    let idxItem = headersLower.findIndex((h, idx) => !indicesNumericos.has(idx) && h !== "");
 
     linhas.forEach(linha => {
       if (linha.every(c => c.trim() === "")) return;
 
-      const nome = linha[idxNome] || "Projeto sem nome";
-      const efetivo = extrairNumero(linha[idxEfetivo]);
-      const demanda = extrairNumero(linha[idxDemanda]);
-      const defeitos = idxDefeito !== -1 && linha[idxDefeito] !== undefined ? extrairNumero(linha[idxDefeito]) : 0;
+      const efetivo = idxEfetivo !== -1 ? extrairNumero(linha[idxEfetivo]) : 0;
+      const demanda = idxDemanda !== -1 ? extrairNumero(linha[idxDemanda]) : 0;
+      const defeitos = idxDefeito !== -1 ? extrairNumero(linha[idxDefeito]) : 0;
 
-      const pctReal = demanda > 0 ? Math.round((efetivo / demanda) * 100) : 0;
-      const pctBarra = Math.min(100, Math.max(0, pctReal));
+      const pctBarra = demanda > 0 ? Math.min(100, Math.max(0, (efetivo / demanda) * 100)) : 0;
       const concluido = demanda > 0 && efetivo >= demanda;
 
-      const extras = [];
-      cabecalho.forEach((colNome, idx) => {
-        if (!indicesUsados.has(idx) && colNome && linha[idx] && linha[idx].trim() !== "") {
-          extras.push(`${colNome}: ${linha[idx]}`);
-        }
-      });
+      const rotuloItem = (idxItem !== -1 && linha[idxItem] && linha[idxItem].trim() !== "")
+        ? `<div class="projeto-subtitulo">${escapeHtml(linha[idxItem])}</div>`
+        : "";
 
       const card = document.createElement("div");
       card.className = "projeto-item";
 
-      const extrasHtml = extras.length > 0
-        ? `<div class="projeto-meta">${extras.map(e => `<span class="meta-tag">${escapeHtml(e)}</span>`).join("")}</div>`
-        : "";
-
       card.innerHTML = `
         <div class="projeto-main">
           <div class="projeto-top">
-            <div class="projeto-titulo">${escapeHtml(nome)}</div>
-            <div class="projeto-numeros ${concluido ? "concluido" : ""}">
-              ${efetivo} / ${demanda} <span class="pct">(${pctReal}%)</span>
-            </div>
+            ${rotuloItem}
+            <div class="projeto-numeros">${efetivo} / ${demanda}</div>
           </div>
-          ${extrasHtml}
-          <div class="progress-track" title="${efetivo} efetivo de ${demanda} demanda">
+          <div class="progress-track">
             <div class="progress-fill ${concluido ? "concluido" : ""}" style="width: ${pctBarra}%;"></div>
           </div>
         </div>
-        <div class="defeito-box ${defeitos === 0 ? "sem-defeito" : ""}" title="Peças com defeito">
+        <div class="defeito-box ${defeitos === 0 ? "sem-defeito" : ""}">
           <div class="defeito-valor">${defeitos}</div>
-          <div class="defeito-label">Defeitos</div>
+          <div class="defeito-label">Com defeito</div>
         </div>
       `;
 
@@ -547,16 +513,6 @@
     linhas.forEach(linha => {
       const textoLinha = linha.textContent.toLowerCase();
       linha.style.display = textoLinha.includes(filtro) ? "" : "none";
-    });
-  }
-
-  function filtrarProjetos(termo) {
-    const filtro = termo.toLowerCase();
-    const cards = document.querySelectorAll("#painel-projetos .projeto-item");
-
-    cards.forEach(card => {
-      const textoCard = card.textContent.toLowerCase();
-      card.style.display = textoCard.includes(filtro) ? "flex" : "none";
     });
   }
 

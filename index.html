@@ -132,7 +132,7 @@
   <div class="tabs">
     <button class="tab-btn active" onclick="mostrarAba('todas', this)">Ver Tudo</button>
     <button class="tab-btn" onclick="mostrarAba('sec-principal', this)">Inventário Principal</button>
-    <button class="tab-btn" onclick="mostrarAba('sec-nova', this)">Nova Tabela</button>
+    <button class="tab-btn" onclick="mostrarAba('sec-filamentos', this)">Filamentos</button>
     <button class="tab-btn" onclick="mostrarAba('sec-projetos', this)">Projetos em Andamento</button>
   </div>
 
@@ -151,17 +151,17 @@
     </div>
   </div>
 
-  <!-- SEÇÃO 2: Nova Tabela (gid=726865768) -->
-  <div class="card secao" id="sec-nova">
+  <!-- SEÇÃO 2: Filamentos (gid=726865768) -->
+  <div class="card secao" id="sec-filamentos">
     <div class="section-header">
-      <h2>Nova Tabela</h2>
-      <input type="text" placeholder="Filtrar registros..." onkeyup="filtrarTabela('body-nova', this.value)">
+      <h2>Filamentos</h2>
+      <input type="text" placeholder="Filtrar filamentos..." onkeyup="filtrarTabela('body-filamentos', this.value)">
     </div>
-    <div class="status" id="status-nova">Carregando dados...</div>
+    <div class="status" id="status-filamentos">Carregando dados...</div>
     <div class="table-wrapper">
-      <table id="table-nova" style="display: none;">
-        <thead id="head-nova"></thead>
-        <tbody id="body-nova"></tbody>
+      <table id="table-filamentos" style="display: none;">
+        <thead id="head-filamentos"></thead>
+        <tbody id="body-filamentos"></tbody>
       </table>
     </div>
   </div>
@@ -190,7 +190,7 @@
       url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?output=csv"
     },
     {
-      id: "nova",
+      id: "filamentos",
       url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=726865768&single=true&output=csv"
     },
     {

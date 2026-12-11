@@ -327,93 +327,110 @@
 </div>
 
 <script>
-  const DOC_ID = "2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR";
-
   const TABELAS = [
-    { id: "impressoras", gid: "0" },
-    { id: "filamentos", gid: "726865768" },
-    { id: "projetos", gid: "2130623678" }
+    {
+      id: "impressoras",
+      url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=0&single=true&output=csv"
+    },
+    {
+      id: "filamentos",
+      url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=726865768&single=true&output=csv"
+    },
+    {
+      id: "projetos",
+      url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=2130623678&single=true&output=csv"
+    }
   ];
 
-  window.google = window.google || {};
-  window.google.visualization = window.google.visualization || {};
-  window.google.visualization.Query = window.google.visualization.Query || {};
-
-  const callbacksPendentes = {};
-
-  window.google.visualization.Query.setResponse = function(resposta) {
-    const reqId = resposta.reqId;
-    const tabelaId = callbacksPendentes[reqId];
-    if (!tabelaId) return;
-
-    delete callbacksPendentes[reqId];
-
-    const statusEl = document.getElementById(`status-${tabelaId}`);
-
-    if (resposta.status === "error") {
-      statusEl.className = "status erro";
-      statusEl.textContent = "O Google recusou o acesso. Verifique em Arquivo > Compartilhar > Publicar na web se 'Documento inteiro' está publicado.";
-      return;
-    }
-
-    const cols = resposta.table.cols.map(c => c.label || "");
-    const rows = resposta.table.rows.map(r =>
-      r.c.map(celula => {
-        if (!celula) return "";
-        return celula.f !== undefined && celula.f !== null ? String(celula.f) : (celula.v !== null ? String(celula.v) : "");
-      })
-    );
-
-    let cabecalho = cols;
-    let corpo = rows;
-    if (cols.every(c => c === "") && rows.length > 0) {
-      cabecalho = rows[0];
-      corpo = rows.slice(1);
-    }
-
-    if (cabecalho.length === 0 && corpo.length === 0) {
-      statusEl.textContent = "Esta aba está vazia.";
-      return;
-    }
-
-    if (tabelaId === "projetos") {
-      montarPainelProjetos(cabecalho, corpo);
-      statusEl.style.display = "none";
-      document.getElementById("painel-projetos").style.display = "flex";
-    } else {
-      montarTabela(tabelaId, cabecalho, corpo);
-      statusEl.style.display = "none";
-      document.getElementById(`table-${tabelaId}`).style.display = "table";
-    }
-  };
-
   function carregarTodas() {
-    document.querySelectorAll("script[data-gviz]").forEach(s => s.remove());
+    TABELAS.forEach(item => carregarPlanilha(item.id, item.url));
+  }
 
-    TABELAS.forEach((item, index) => {
-      const statusEl = document.getElementById(`status-${item.id}`);
-      statusEl.className = "status";
-      statusEl.style.display = "block";
-      statusEl.textContent = "Carregando dados...";
+  async function carregarPlanilha(id, csvUrl) {
+    const statusEl = document.getElementById(`status-${id}`);
+    statusEl.className = "status";
+    statusEl.style.display = "block";
+    statusEl.textContent = "Carregando dados...";
 
-      if (item.id === "projetos") {
-        document.getElementById("painel-projetos").style.display = "none";
-      } else {
-        document.getElementById(`table-${item.id}`).style.display = "none";
+    if (id === "projetos") {
+      document.getElementById("painel-projetos").style.display = "none";
+    } else {
+      document.getElementById(`table-${id}`).style.display = "none";
+    }
+
+    try {
+      const urlSemCache = `${csvUrl}&t=${Date.now()}`;
+      const response = await fetch(urlSemCache);
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
       }
 
-      const reqId = String(index + 1);
-      callbacksPendentes[reqId] = item.id;
+      const csvText = await response.text();
+      const linhas = parseCSV(csvText);
 
-      const script = document.createElement("script");
-      script.setAttribute("data-gviz", item.id);
-      script.src = `https://docs.google.com/spreadsheets/d/e/${DOC_ID}/gviz/tq?gid=${item.gid}&tqx=reqId:${reqId};out:json&t=${Date.now()}`;
-      script.onerror = function() {
-        statusEl.className = "status erro";
-        statusEl.textContent = "Falha de conexão com o Google Planilhas. Verifique sua internet.";
-      };
-      document.body.appendChild(script);
-    });
+      if (linhas.length === 0) {
+        statusEl.textContent = "Esta aba está vazia.";
+        return;
+      }
+
+      if (id === "projetos") {
+        montarPainelProjetos(linhas[0], linhas.slice(1));
+        statusEl.style.display = "none";
+        document.getElementById("painel-projetos").style.display = "flex";
+      } else {
+        montarTabela(id, linhas[0], linhas.slice(1));
+        statusEl.style.display = "none";
+        document.getElementById(`table-${id}`).style.display = "table";
+      }
+    } catch (erro) {
+      statusEl.className = "status erro";
+      if (window.location.protocol === "file:") {
+        statusEl.textContent = "Abra esta página pelo link do GitHub Pages (https://...). O navegador bloqueia o carregamento quando o arquivo é aberto direto da pasta do computador.";
+      } else {
+        statusEl.textContent = `Erro ao carregar (${erro.message}). Verifique se a aba está publicada na web.`;
+      }
+      console.error(`Erro na tabela ${id}:`, erro);
+    }
+  }
+
+  function parseCSV(texto) {
+    const resultado = [];
+    let linhaAtual = [];
+    let celulaAtual = "";
+    let dentroDeAspas = false;
+
+    for (let i = 0; i < texto.length; i++) {
+      const char = texto[i];
+      const proximoChar = texto[i + 1];
+
+      if (char === '"') {
+        if (dentroDeAspas && proximoChar === '"') {
+          celulaAtual += '"';
+          i++;
+        } else {
+          dentroDeAspas = !dentroDeAspas;
+        }
+      } else if (char === ',' && !dentroDeAspas) {
+        linhaAtual.push(celulaAtual.trim());
+        celulaAtual = "";
+      } else if ((char === '\r' || char === '\n') && !dentroDeAspas) {
+        if (char === '\r' && proximoChar === '\n') i++;
+        linhaAtual.push(celulaAtual.trim());
+        if (linhaAtual.some(c => c !== "")) resultado.push(linhaAtual);
+        linhaAtual = [];
+        celulaAtual = "";
+      } else {
+        celulaAtual += char;
+      }
+    }
+
+    if (celulaAtual || linhaAtual.length > 0) {
+      linhaAtual.push(celulaAtual.trim());
+      if (linhaAtual.some(c => c !== "")) resultado.push(linhaAtual);
+    }
+
+    return resultado;
   }
 
   function montarTabela(id, cabecalho, linhas) {
@@ -443,7 +460,6 @@
     });
   }
 
-  // Extrai número limpo de textos como "120", "120 un", "1.200", etc.
   function extrairNumero(valor) {
     if (!valor) return 0;
     const limpo = String(valor).replace(/\./g, "").replace(",", ".").replace(/[^0-9.-]/g, "");
@@ -457,7 +473,6 @@
 
     const headersLower = cabecalho.map(h => h.toLowerCase().trim());
 
-    // Identifica automaticamente as colunas pelos nomes (com fallback por posição)
     let idxNome = headersLower.findIndex(h => h.includes("projeto") || h.includes("nome") || h.includes("peça") || h.includes("item") || h.includes("descri"));
     let idxEfetivo = headersLower.findIndex(h => h.includes("efetivo") || h.includes("feito") || h.includes("produz") || h.includes("conclu") || h.includes("atual"));
     let idxDemanda = headersLower.findIndex(h => h.includes("demanda") || h.includes("meta") || h.includes("necess") || h.includes("total") || h.includes("pedido"));
@@ -482,7 +497,6 @@
       const pctBarra = Math.min(100, Math.max(0, pctReal));
       const concluido = demanda > 0 && efetivo >= demanda;
 
-      // Coleta outras colunas extras da planilha (ex: responsável, prazo, material) como tags
       const extras = [];
       cabecalho.forEach((colNome, idx) => {
         if (!indicesUsados.has(idx) && colNome && linha[idx] && linha[idx].trim() !== "") {

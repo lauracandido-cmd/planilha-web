@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dados da Planilha</title>
+  <title>Inventário LITS</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -13,28 +13,76 @@
       padding: 20px;
     }
     .container {
-      max-width: 1100px;
+      max-width: 1150px;
       margin: 0 auto;
-      background: #fff;
-      padding: 25px;
-      border-radius: 8px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
     }
-    .header {
+    .page-header {
+      background: #1a365d;
+      color: #fff;
+      padding: 24px 30px;
+      border-radius: 8px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 15px;
-      margin-bottom: 20px;
     }
-    h1 {
+    .page-header h1 {
       margin: 0;
-      font-size: 22px;
+      font-size: 26px;
+      letter-spacing: -0.3px;
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: #fff;
+      border: 1px solid #cbd5e0;
+      color: #2d3748;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover {
+      background: #edf2f7;
+    }
+    .tab-btn.active {
+      background: #2b6cb0;
+      color: #fff;
+      border-color: #2b6cb0;
+    }
+    .card {
+      background: #fff;
+      padding: 25px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      margin-bottom: 25px;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .section-header h2 {
+      margin: 0;
+      font-size: 20px;
       color: #1a202c;
     }
     input[type="text"] {
-      padding: 10px 14px;
+      padding: 9px 14px;
       border: 1px solid #cbd5e0;
       border-radius: 6px;
       font-size: 14px;
@@ -66,7 +114,7 @@
     tr:hover {
       background-color: #edf2f7;
     }
-    #status {
+    .status {
       text-align: center;
       padding: 20px;
       color: #718096;
@@ -76,54 +124,115 @@
 <body>
 
 <div class="container">
-  <div class="header">
-    <h1>Dados Atualizados</h1>
-    <input type="text" id="searchInput" placeholder="Filtrar resultados..." onkeyup="filtrarTabela()">
+  <div class="page-header">
+    <h1>Inventário LITS</h1>
   </div>
 
-  <div id="status">Carregando dados da planilha...</div>
+  <!-- Navegação por abas para alternar ou ver tudo -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="mostrarAba('todas', this)">Ver Tudo</button>
+    <button class="tab-btn" onclick="mostrarAba('sec-principal', this)">Inventário Principal</button>
+    <button class="tab-btn" onclick="mostrarAba('sec-nova', this)">Nova Tabela</button>
+    <button class="tab-btn" onclick="mostrarAba('sec-projetos', this)">Projetos em Andamento</button>
+  </div>
 
-  <div class="table-wrapper">
-    <table id="dataTable" style="display: none;">
-      <thead id="tableHead"></thead>
-      <tbody id="tableBody"></tbody>
-    </table>
+  <!-- SEÇÃO 1: Tabela Original -->
+  <div class="card secao" id="sec-principal">
+    <div class="section-header">
+      <h2>Inventário Principal</h2>
+      <input type="text" placeholder="Filtrar inventário..." onkeyup="filtrarTabela('body-principal', this.value)">
+    </div>
+    <div class="status" id="status-principal">Carregando dados...</div>
+    <div class="table-wrapper">
+      <table id="table-principal" style="display: none;">
+        <thead id="head-principal"></thead>
+        <tbody id="body-principal"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SEÇÃO 2: Nova Tabela (gid=726865768) -->
+  <div class="card secao" id="sec-nova">
+    <div class="section-header">
+      <h2>Nova Tabela</h2>
+      <input type="text" placeholder="Filtrar registros..." onkeyup="filtrarTabela('body-nova', this.value)">
+    </div>
+    <div class="status" id="status-nova">Carregando dados...</div>
+    <div class="table-wrapper">
+      <table id="table-nova" style="display: none;">
+        <thead id="head-nova"></thead>
+        <tbody id="body-nova"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SEÇÃO 3: Projetos em Andamento (gid=2130623678) -->
+  <div class="card secao" id="sec-projetos">
+    <div class="section-header">
+      <h2>Projetos em Andamento</h2>
+      <input type="text" placeholder="Filtrar projetos..." onkeyup="filtrarTabela('body-projetos', this.value)">
+    </div>
+    <div class="status" id="status-projetos">Carregando dados...</div>
+    <div class="table-wrapper">
+      <table id="table-projetos" style="display: none;">
+        <thead id="head-projetos"></thead>
+        <tbody id="body-projetos"></tbody>
+      </table>
+    </div>
   </div>
 </div>
 
 <script>
-  // URL do CSV publicado no Google Sheets
-  const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?output=csv";
+  // Configuração das 3 fontes de dados do Google Planilhas
+  const TABELAS = [
+    {
+      id: "principal",
+      url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?output=csv"
+    },
+    {
+      id: "nova",
+      url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=726865768&single=true&output=csv"
+    },
+    {
+      id: "projetos",
+      url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=2130623678&single=true&output=csv"
+    }
+  ];
 
-  async function carregarPlanilha() {
-    const statusEl = document.getElementById("status");
-    const tableEl = document.getElementById("dataTable");
+  async function carregarTodas() {
+    for (const item of TABELAS) {
+      await carregarPlanilha(item.id, item.url);
+    }
+  }
+
+  async function carregarPlanilha(id, csvUrl) {
+    const statusEl = document.getElementById(`status-${id}`);
+    const tableEl = document.getElementById(`table-${id}`);
 
     try {
-      // Adiciona um parâmetro de tempo para evitar que o navegador use cache antigo
-      const urlSemCache = `${CSV_URL}&t=${new Date().getTime()}`;
+      const separador = csvUrl.includes("?") ? "&" : "?";
+      const urlSemCache = `${csvUrl}${separador}t=${new Date().getTime()}`;
       const response = await fetch(urlSemCache);
-      
+
       if (!response.ok) throw new Error("Erro ao acessar a planilha.");
-      
+
       const csvText = await response.text();
       const linhas = parseCSV(csvText);
 
       if (linhas.length === 0) {
-        statusEl.textContent = "A planilha está vazia.";
+        statusEl.textContent = "Esta aba está vazia.";
         return;
       }
 
-      montarTabela(linhas);
+      montarTabela(id, linhas);
       statusEl.style.display = "none";
       tableEl.style.display = "table";
     } catch (erro) {
-      statusEl.textContent = "Erro ao carregar os dados. Verifique se a planilha continua publicada na web.";
-      console.error(erro);
+      statusEl.textContent = "Erro ao carregar os dados. Verifique se esta aba está publicada na web.";
+      console.error(`Erro na tabela ${id}:`, erro);
     }
   }
 
-  // Função para ler CSV corretamente (mesmo quando há vírgulas dentro de células com aspas)
   function parseCSV(texto) {
     const resultado = [];
     let linhaAtual = [];
@@ -163,11 +272,10 @@
     return resultado;
   }
 
-  function montarTabela(dados) {
-    const thead = document.getElementById("tableHead");
-    const tbody = document.getElementById("tableBody");
-    
-    // Primeira linha vira o cabeçalho
+  function montarTabela(id, dados) {
+    const thead = document.getElementById(`head-${id}`);
+    const tbody = document.getElementById(`body-${id}`);
+
     const cabecalho = dados[0];
     const trHead = document.createElement("tr");
     cabecalho.forEach(texto => {
@@ -177,7 +285,6 @@
     });
     thead.appendChild(trHead);
 
-    // Demais linhas viram o corpo da tabela
     for (let i = 1; i < dados.length; i++) {
       const tr = document.createElement("tr");
       dados[i].forEach(texto => {
@@ -189,18 +296,30 @@
     }
   }
 
-  // Filtro de pesquisa em tempo real
-  function filtrarTabela() {
-    const termo = document.getElementById("searchInput").value.toLowerCase();
-    const linhas = document.querySelectorAll("#tableBody tr");
+  function filtrarTabela(tbodyId, termo) {
+    const filtro = termo.toLowerCase();
+    const linhas = document.querySelectorAll(`#${tbodyId} tr`);
 
     linhas.forEach(linha => {
       const textoLinha = linha.textContent.toLowerCase();
-      linha.style.display = textoLinha.includes(termo) ? "" : "none";
+      linha.style.display = textoLinha.includes(filtro) ? "" : "none";
     });
   }
 
-  carregarPlanilha();
+  function mostrarAba(secaoId, botao) {
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+    botao.classList.add("active");
+
+    document.querySelectorAll(".secao").forEach(sec => {
+      if (secaoId === "todas" || sec.id === secaoId) {
+        sec.style.display = "block";
+      } else {
+        sec.style.display = "none";
+      }
+    });
+  }
+
+  carregarTodas();
 </script>
 
 </body>

@@ -356,7 +356,7 @@
       }
 
       if (id === "projetos") {
-        montarPainelProjetos(linhas[0], linhas.slice(1));
+        montarPainelProjetos(linhas);
         statusEl.style.display = "none";
         document.getElementById("conteudo-projetos").style.display = "block";
       } else {
@@ -442,39 +442,76 @@
   }
 
   function extrairNumero(valor) {
-    if (!valor) return 0;
-    const limpo = String(valor).replace(/\./g, "").replace(",", ".").replace(/[^0-9.-]/g, "");
+    if (valor === undefined || valor === null) return 0;
+    const texto = String(valor).trim();
+    if (!texto) return 0;
+    // Remove pontos de milhar apenas se houver vírgula decimal ou mais de 3 dígitos agrupados
+    const limpo = texto.replace(/[^0-9.,-]/g, "").replace(",", ".");
     const num = parseFloat(limpo);
     return isNaN(num) ? 0 : num;
   }
 
-  function montarPainelProjetos(cabecalho, linhas) {
+  function normalizarTexto(txt) {
+    return String(txt || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .trim();
+  }
+
+  function montarPainelProjetos(todasLinhas) {
     const container = document.getElementById("painel-projetos");
     container.innerHTML = "";
 
-    const headersLower = cabecalho.map(h => h.toLowerCase().trim());
+    // Procura em qual linha está o cabeçalho ("Total efetivo", "Demanda", "Com defeito"),
+    // pois pode haver uma linha de título ("Enriquecimento Ambiental") acima do cabeçalho na planilha!
+    let linhaCabecalhoIdx = -1;
+    let idxEfetivo = -1;
+    let idxDemanda = -1;
+    let idxDefeito = -1;
 
-    // Busca exata pelos nomes das colunas informados: "Total efetivo", "Demanda" e "Com defeito"
-    let idxEfetivo = headersLower.findIndex(h => h === "total efetivo" || h.includes("total efetivo") || h.includes("efetivo"));
-    let idxDemanda = headersLower.findIndex(h => h === "demanda" || h.includes("demanda"));
-    let idxDefeito = headersLower.findIndex(h => h === "com defeito" || h.includes("com defeito") || h.includes("defeito"));
+    for (let i = 0; i < Math.min(todasLinhas.length, 10); i++) {
+      const colsNorm = todasLinhas[i].map(normalizarTexto);
+      const e = colsNorm.findIndex(h => h.includes("efetivo"));
+      const d = colsNorm.findIndex(h => h.includes("demanda"));
+      const def = colsNorm.findIndex(h => h.includes("defeito"));
 
-    // Identifica se existe alguma coluna de item/peça além das três colunas numéricas
+      if (e !== -1 || d !== -1 || def !== -1) {
+        linhaCabecalhoIdx = i;
+        idxEfetivo = e;
+        idxDemanda = d;
+        idxDefeito = def;
+        break;
+      }
+    }
+
+    // Caso não encontre os nomes exatos, assume linha 0 como cabeçalho
+    if (linhaCabecalhoIdx === -1) {
+      linhaCabecalhoIdx = 0;
+    }
+
+    const cabecalho = todasLinhas[linhaCabecalhoIdx];
+    const dados = todasLinhas.slice(linhaCabecalhoIdx + 1);
+
     const indicesNumericos = new Set([idxEfetivo, idxDemanda, idxDefeito]);
-    let idxItem = headersLower.findIndex((h, idx) => !indicesNumericos.has(idx) && h !== "");
+    const idxItem = cabecalho.findIndex((h, idx) => !indicesNumericos.has(idx) && normalizarTexto(h) !== "");
 
-    linhas.forEach(linha => {
+    dados.forEach(linha => {
       if (linha.every(c => c.trim() === "")) return;
 
       const efetivo = idxEfetivo !== -1 ? extrairNumero(linha[idxEfetivo]) : 0;
       const demanda = idxDemanda !== -1 ? extrairNumero(linha[idxDemanda]) : 0;
       const defeitos = idxDefeito !== -1 ? extrairNumero(linha[idxDefeito]) : 0;
 
+      // Ignora linhas de resumo ou linhas onde todos os números são zero e não há nome de item
+      const textoItem = (idxItem !== -1 && linha[idxItem]) ? linha[idxItem].trim() : "";
+      if (efetivo === 0 && demanda === 0 && defeitos === 0 && textoItem === "") return;
+
       const pctBarra = demanda > 0 ? Math.min(100, Math.max(0, (efetivo / demanda) * 100)) : 0;
       const concluido = demanda > 0 && efetivo >= demanda;
 
-      const rotuloItem = (idxItem !== -1 && linha[idxItem] && linha[idxItem].trim() !== "")
-        ? `<div class="projeto-subtitulo">${escapeHtml(linha[idxItem])}</div>`
+      const rotuloItem = textoItem !== ""
+        ? `<div class="projeto-subtitulo">${escapeHtml(textoItem)}</div>`
         : "";
 
       const card = document.createElement("div");

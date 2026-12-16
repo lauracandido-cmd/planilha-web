@@ -336,8 +336,8 @@
     <button class="tab-btn" onclick="mostrarAba('sec-arquivos', this)">Arquivos</button>
   </div>
 
-  <!-- SEÇÃO 1: Impressoras -->
-  <div class="card secao-inventario" id="sec-impressoras">
+  <!-- SEÇÃO 1: Impressoras (Oculta inicialmente na aba "Ver Tudo") -->
+  <div class="card secao-pagina" id="sec-impressoras" style="display: none;">
     <div class="section-header">
       <h2>Impressoras</h2>
       <input type="text" placeholder="Filtrar impressoras..." onkeyup="filtrarTabela('body-impressoras', this.value)">
@@ -351,8 +351,8 @@
     </div>
   </div>
 
-  <!-- SEÇÃO 2: Filamentos -->
-  <div class="card secao-inventario" id="sec-filamentos">
+  <!-- SEÇÃO 2: Filamentos (Oculta inicialmente na aba "Ver Tudo") -->
+  <div class="card secao-pagina" id="sec-filamentos" style="display: none;">
     <div class="section-header">
       <h2>Filamentos</h2>
       <input type="text" placeholder="Filtrar filamentos..." onkeyup="filtrarTabela('body-filamentos', this.value)">
@@ -366,8 +366,8 @@
     </div>
   </div>
 
-  <!-- SEÇÃO 3: Projetos -->
-  <div class="card secao-inventario" id="sec-projetos">
+  <!-- SEÇÃO 3: Projetos (Exibida em "Ver Tudo" e na aba "Projetos") -->
+  <div class="card secao-pagina" id="sec-projetos">
     <div class="section-header">
       <h2>Projetos</h2>
     </div>
@@ -376,7 +376,7 @@
   </div>
 
   <!-- SEÇÃO 4: Arquivos (Exibida apenas ao clicar na aba "Arquivos") -->
-  <div class="card secao-extra" id="sec-arquivos" style="display: none;">
+  <div class="card secao-pagina" id="sec-arquivos" style="display: none;">
     <div class="section-header">
       <h2>Arquivos para Download</h2>
       <input type="text" placeholder="Filtrar arquivos..." onkeyup="filtrarArquivos(this.value)">
@@ -388,7 +388,7 @@
 <script>
   // =========================================================================
   // CONFIGURAÇÃO DOS ARQUIVOS PARA DOWNLOAD
-  // Envie os arquivos para o mesmo repositório do GitHub e preencha abaixo:
+  // Quando tiver os arquivos no repositório do GitHub, preencha abaixo:
   // =========================================================================
   const LISTA_ARQUIVOS = [
     {
@@ -661,27 +661,16 @@
     });
   }
 
-  // "Ver Tudo" exibe apenas as seções de inventário (Impressoras, Filamentos e Projetos).
-  // "Arquivos" abre exclusivamente a seção de downloads.
+  // "Ver Tudo" exibe apenas a barra de botões e o painel de Projetos (barra de progresso + defeitos).
   function mostrarAba(secaoId, botao) {
     document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
     botao.classList.add("active");
 
-    const secoesInventario = document.querySelectorAll(".secao-inventario");
-    const secaoArquivos = document.getElementById("sec-arquivos");
+    const alvo = (secaoId === "todas") ? "sec-projetos" : secaoId;
 
-    if (secaoId === "todas") {
-      secoesInventario.forEach(sec => sec.style.display = "block");
-      secaoArquivos.style.display = "none";
-    } else if (secaoId === "sec-arquivos") {
-      secoesInventario.forEach(sec => sec.style.display = "none");
-      secaoArquivos.style.display = "block";
-    } else {
-      secoesInventario.forEach(sec => {
-        sec.style.display = (sec.id === secaoId) ? "block" : "none";
-      });
-      secaoArquivos.style.display = "none";
-    }
+    document.querySelectorAll(".secao-pagina").forEach(sec => {
+      sec.style.display = (sec.id === alvo) ? "block" : "none";
+    });
   }
 
   montarListaArquivos();

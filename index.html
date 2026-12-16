@@ -97,7 +97,6 @@
       background-color: #ebf8ff;
       box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.2);
     }
-    /* Caso uma foto de fundo seja configurada no card, escurece suavemente para manter leitura */
     .menu-card.com-foto::before {
       content: "";
       position: absolute;
@@ -328,7 +327,7 @@
       background-color: #ebf8ff;
       color: #2b6cb0;
       border: 1px solid #bee3f8;
-      min-width: 46px;
+      min-width: 52px;
       text-align: center;
     }
     .arquivo-badge.pdf {
@@ -514,7 +513,6 @@
 <script>
   // =========================================================================
   // 1. FOTOS DE FUNDO DOS 4 BLOCOS (Opcional)
-  // Quando tiver as fotos no repositório, coloque o caminho abaixo (ex: "imagens/impressoras.jpg")
   // =========================================================================
   const FOTOS_BLOCOS = {
     "btn-sec-impressoras": "",
@@ -525,19 +523,13 @@
 
   // =========================================================================
   // 2. CONFIGURAÇÃO DOS ARQUIVOS PARA DOWNLOAD
-  // Quando tiver os arquivos no repositório, preencha abaixo:
+  // Suba o arquivo "Ficha de Produção LITS ver 12 2026.docx" na raiz do repositório do GitHub
   // =========================================================================
   const LISTA_ARQUIVOS = [
     {
-      titulo: "Manual do Laboratório LITS",
-      descricao: "Guia geral de uso dos equipamentos e boas práticas",
-      arquivo: "arquivos/manual-lits.pdf",
-      tipo: "PDF"
-    },
-    {
-      titulo: "Ficha Técnica de Impressão",
-      descricao: "Especificações e documentação editável do projeto",
-      arquivo: "arquivos/ficha-enriquecimento-ambiental.docx",
+      titulo: "Ficha de Produção LITS (ver 12 2026)",
+      descricao: "Formulário técnico de configuração de impressão 3D, monitoramento de processo e inspeção de qualidade",
+      arquivo: "Ficha de Produção LITS ver 12 2026.docx",
       tipo: "DOCX"
     }
   ];
@@ -774,6 +766,7 @@
 
     LISTA_ARQUIVOS.forEach(item => {
       const tipoLimpo = (item.tipo || "DOC").toLowerCase();
+      const urlCodificada = encodeURI(item.arquivo);
       const card = document.createElement("div");
       card.className = "arquivo-item";
 
@@ -785,7 +778,7 @@
             <div class="arquivo-desc">${escapeHtml(item.descricao || "")}</div>
           </div>
         </div>
-        <a class="btn-download" href="${escapeHtml(item.arquivo)}" download>
+        <a class="btn-download" href="${urlCodificada}" download="${escapeHtml(item.arquivo)}">
           ↓ Baixar ${escapeHtml(item.tipo || "")}
         </a>
       `;
@@ -820,7 +813,6 @@
     });
   }
 
-  // Abre ou fecha a seção correspondente ao clicar no bloco 2x2
   function alternarSecao(secaoId, cardBtn) {
     const secaoAlvo = document.getElementById(secaoId);
     const jaEstavaAberta = secaoAlvo.style.display === "block";

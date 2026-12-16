@@ -5,23 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inventário LITS</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background-color: #f4f6f8;
-      color: #333;
+      color: #1a202c;
       margin: 0;
       padding: 20px;
     }
     .container {
-      max-width: 1150px;
+      max-width: 1100px;
       margin: 0 auto;
     }
+
+    /* CABEÇALHO SUPERIOR */
     .page-header {
       background: #1a365d;
       color: #fff;
-      padding: 24px 30px;
-      border-radius: 8px;
-      margin-bottom: 24px;
+      padding: 22px 28px;
+      border-radius: 10px;
+      margin-bottom: 32px;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
       display: flex;
       justify-content: space-between;
@@ -32,9 +37,15 @@
     .page-header h1 {
       margin: 0;
       font-size: 26px;
-      letter-spacing: -0.3px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
     }
-    .btn-refresh {
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn-header {
       background: rgba(255, 255, 255, 0.15);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.4);
@@ -45,40 +56,76 @@
       cursor: pointer;
       transition: background 0.2s;
     }
-    .btn-refresh:hover {
-      background: rgba(255, 255, 255, 0.25);
+    .btn-header:hover {
+      background: rgba(255, 255, 255, 0.28);
     }
-    .tabs {
+
+    /* GRADE 2x2 CENTRAL DE BLOCOS */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+      max-width: 680px;
+      margin: 0 auto 36px auto;
+    }
+    .menu-card {
+      position: relative;
+      background: #ffffff;
+      border: 2px solid #cbd5e0;
+      border-radius: 12px;
+      height: 150px;
+      padding: 20px;
       display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-    }
-    .tab-btn {
-      background: #fff;
-      border: 1px solid #cbd5e0;
-      color: #2d3748;
-      padding: 10px 18px;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: 600;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
       cursor: pointer;
-      transition: all 0.2s;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      background-size: cover;
+      background-position: center;
     }
-    .tab-btn:hover {
-      background: #edf2f7;
-    }
-    .tab-btn.active {
-      background: #2b6cb0;
-      color: #fff;
+    .menu-card:hover {
+      transform: translateY(-3px);
       border-color: #2b6cb0;
+      box-shadow: 0 6px 16px rgba(43, 108, 176, 0.16);
     }
-    .card {
+    .menu-card.active {
+      border-color: #2b6cb0;
+      background-color: #ebf8ff;
+      box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.2);
+    }
+    /* Caso uma foto de fundo seja configurada no card, escurece suavemente para manter leitura */
+    .menu-card.com-foto::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(26, 54, 93, 0.58);
+      z-index: 1;
+    }
+    .menu-card.com-foto .menu-card-title {
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+    .menu-card-title {
+      position: relative;
+      z-index: 2;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #1a365d;
+      text-transform: uppercase;
+    }
+
+    /* CONTEÚDO EXPANDIDO AO CLICAR EM UM DOS BLOCOS */
+    .card-conteudo {
       background: #fff;
       padding: 25px;
-      border-radius: 8px;
+      border-radius: 10px;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-      margin-bottom: 25px;
+      margin-bottom: 28px;
     }
     .section-header {
       display: flex;
@@ -93,14 +140,34 @@
     .section-header h2 {
       margin: 0;
       font-size: 20px;
-      color: #1a202c;
+      color: #1a365d;
+      text-transform: uppercase;
+    }
+    .section-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
     }
     input[type="text"] {
       padding: 9px 14px;
       border: 1px solid #cbd5e0;
       border-radius: 6px;
       font-size: 14px;
-      width: 260px;
+      width: 240px;
+    }
+    .btn-fechar {
+      background: #edf2f7;
+      border: 1px solid #cbd5e0;
+      color: #2d3748;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-fechar:hover {
+      background: #e2e8f0;
     }
     .table-wrapper {
       overflow-x: auto;
@@ -141,12 +208,15 @@
       border-radius: 6px;
     }
 
-    /* ESTILOS DO PROJETO: ENRIQUECIMENTO AMBIENTAL */
+    /* BARRA INFERIOR FIXA: ENRIQUECIMENTO AMBIENTAL */
+    .projeto-barra-container {
+      background: #ffffff;
+      border: 2px solid #cbd5e0;
+      border-radius: 12px;
+      padding: 20px 24px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.07);
+    }
     .projeto-item {
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 20px 22px;
-      background-color: #fafbfc;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -166,12 +236,14 @@
     }
     .projeto-titulo {
       font-size: 18px;
-      font-weight: 700;
+      font-weight: 800;
       color: #1a365d;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
     }
     .projeto-numeros {
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 17px;
+      font-weight: 800;
       color: #1a202c;
     }
     .progress-track {
@@ -192,7 +264,7 @@
     }
     .defeito-box {
       flex-shrink: 0;
-      width: 96px;
+      width: 104px;
       height: 82px;
       border-radius: 8px;
       display: flex;
@@ -201,14 +273,14 @@
       justify-content: center;
       text-align: center;
       padding: 6px;
-      border: 1px solid #feb2b2;
+      border: 2px solid #feb2b2;
       background-color: #fff5f5;
       color: #c53030;
     }
     .defeito-box.sem-defeito {
-      border-color: #e2e8f0;
+      border-color: #cbd5e0;
       background-color: #f7fafc;
-      color: #718096;
+      color: #4a5568;
     }
     .defeito-valor {
       font-size: 24px;
@@ -217,7 +289,7 @@
     }
     .defeito-label {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.3px;
       margin-top: 5px;
@@ -256,18 +328,13 @@
       background-color: #ebf8ff;
       color: #2b6cb0;
       border: 1px solid #bee3f8;
-      min-width: 44px;
+      min-width: 46px;
       text-align: center;
     }
     .arquivo-badge.pdf {
       background-color: #fff5f5;
       color: #c53030;
       border-color: #feb2b2;
-    }
-    .arquivo-badge.docx, .arquivo-badge.doc {
-      background-color: #ebf8ff;
-      color: #2b6cb0;
-      border-color: #bee3f8;
     }
     .arquivo-titulo {
       font-size: 16px;
@@ -297,7 +364,39 @@
       background-color: #2c5282;
     }
 
+    /* Detalhes extras dentro da aba Projetos */
+    .projetos-detalhes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .detalhe-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .detalhe-box-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #718096;
+      margin-bottom: 6px;
+    }
+    .detalhe-box-valor {
+      font-size: 22px;
+      font-weight: 800;
+      color: #1a365d;
+    }
+
     @media (max-width: 600px) {
+      .menu-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .menu-card {
+        height: 110px;
+      }
       .projeto-item {
         flex-direction: column;
         align-items: stretch;
@@ -308,7 +407,6 @@
         flex-direction: row;
         gap: 8px;
         padding: 10px;
-        box-sizing: border-box;
       }
       .arquivo-item {
         flex-direction: column;
@@ -323,24 +421,41 @@
 <body>
 
 <div class="container">
+  <!-- 1. CABEÇALHO SUPERIOR -->
   <div class="page-header">
     <h1>Inventário LITS</h1>
-    <button class="btn-refresh" onclick="carregarTodas()">↻ Atualizar Dados</button>
+    <div class="header-actions">
+      <button class="btn-header" onclick="carregarTodas()">↻ Atualizar Dados</button>
+    </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab-btn active" onclick="mostrarAba('todas', this)">Ver Tudo</button>
-    <button class="tab-btn" onclick="mostrarAba('sec-impressoras', this)">Impressoras</button>
-    <button class="tab-btn" onclick="mostrarAba('sec-filamentos', this)">Filamentos</button>
-    <button class="tab-btn" onclick="mostrarAba('sec-projetos', this)">Projetos</button>
-    <button class="tab-btn" onclick="mostrarAba('sec-arquivos', this)">Arquivos</button>
+  <!-- 2. GRADE 2x2 CENTRAL DE BLOCOS -->
+  <div class="menu-grid">
+    <div class="menu-card" id="btn-sec-impressoras" onclick="alternarSecao('sec-impressoras', this)">
+      <div class="menu-card-title">Impressoras</div>
+    </div>
+
+    <div class="menu-card" id="btn-sec-filamentos" onclick="alternarSecao('sec-filamentos', this)">
+      <div class="menu-card-title">Filamentos</div>
+    </div>
+
+    <div class="menu-card" id="btn-sec-projetos" onclick="alternarSecao('sec-projetos', this)">
+      <div class="menu-card-title">Projetos</div>
+    </div>
+
+    <div class="menu-card" id="btn-sec-arquivos" onclick="alternarSecao('sec-arquivos', this)">
+      <div class="menu-card-title">Arquivos</div>
+    </div>
   </div>
 
-  <!-- SEÇÃO 1: Impressoras (Oculta inicialmente na aba "Ver Tudo") -->
-  <div class="card secao-pagina" id="sec-impressoras" style="display: none;">
+  <!-- 3. ÁREA EXPANDIDA (Aparece ao clicar em um dos 4 blocos acima) -->
+  <div class="card-conteudo secao-expandida" id="sec-impressoras" style="display: none;">
     <div class="section-header">
       <h2>Impressoras</h2>
-      <input type="text" placeholder="Filtrar impressoras..." onkeyup="filtrarTabela('body-impressoras', this.value)">
+      <div class="section-controls">
+        <input type="text" placeholder="Filtrar impressoras..." onkeyup="filtrarTabela('body-impressoras', this.value)">
+        <button class="btn-fechar" onclick="fecharSecoes()">✕ Fechar</button>
+      </div>
     </div>
     <div class="status" id="status-impressoras">Carregando dados...</div>
     <div class="table-wrapper">
@@ -351,11 +466,13 @@
     </div>
   </div>
 
-  <!-- SEÇÃO 2: Filamentos (Oculta inicialmente na aba "Ver Tudo") -->
-  <div class="card secao-pagina" id="sec-filamentos" style="display: none;">
+  <div class="card-conteudo secao-expandida" id="sec-filamentos" style="display: none;">
     <div class="section-header">
       <h2>Filamentos</h2>
-      <input type="text" placeholder="Filtrar filamentos..." onkeyup="filtrarTabela('body-filamentos', this.value)">
+      <div class="section-controls">
+        <input type="text" placeholder="Filtrar filamentos..." onkeyup="filtrarTabela('body-filamentos', this.value)">
+        <button class="btn-fechar" onclick="fecharSecoes()">✕ Fechar</button>
+      </div>
     </div>
     <div class="status" id="status-filamentos">Carregando dados...</div>
     <div class="table-wrapper">
@@ -366,29 +483,49 @@
     </div>
   </div>
 
-  <!-- SEÇÃO 3: Projetos (Exibida em "Ver Tudo" e na aba "Projetos") -->
-  <div class="card secao-pagina" id="sec-projetos">
+  <div class="card-conteudo secao-expandida" id="sec-projetos" style="display: none;">
     <div class="section-header">
-      <h2>Projetos</h2>
+      <h2>Detalhes do Projeto</h2>
+      <div class="section-controls">
+        <button class="btn-fechar" onclick="fecharSecoes()">✕ Fechar</button>
+      </div>
     </div>
-    <div class="status" id="status-projetos">Carregando dados...</div>
-    <div id="painel-projetos" style="display: none;"></div>
+    <div class="projetos-detalhes-grid" id="detalhes-projetos"></div>
   </div>
 
-  <!-- SEÇÃO 4: Arquivos (Exibida apenas ao clicar na aba "Arquivos") -->
-  <div class="card secao-pagina" id="sec-arquivos" style="display: none;">
+  <div class="card-conteudo secao-expandida" id="sec-arquivos" style="display: none;">
     <div class="section-header">
       <h2>Arquivos para Download</h2>
-      <input type="text" placeholder="Filtrar arquivos..." onkeyup="filtrarArquivos(this.value)">
+      <div class="section-controls">
+        <input type="text" placeholder="Filtrar arquivos..." onkeyup="filtrarArquivos(this.value)">
+        <button class="btn-fechar" onclick="fecharSecoes()">✕ Fechar</button>
+      </div>
     </div>
     <div class="arquivos-lista" id="lista-arquivos"></div>
+  </div>
+
+  <!-- 4. BARRA FIXA INFERIOR: ENRIQUECIMENTO AMBIENTAL -->
+  <div class="projeto-barra-container">
+    <div class="status" id="status-projetos">Carregando progresso do projeto...</div>
+    <div id="painel-projetos" style="display: none;"></div>
   </div>
 </div>
 
 <script>
   // =========================================================================
-  // CONFIGURAÇÃO DOS ARQUIVOS PARA DOWNLOAD
-  // Quando tiver os arquivos no repositório do GitHub, preencha abaixo:
+  // 1. FOTOS DE FUNDO DOS 4 BLOCOS (Opcional)
+  // Quando tiver as fotos no repositório, coloque o caminho abaixo (ex: "imagens/impressoras.jpg")
+  // =========================================================================
+  const FOTOS_BLOCOS = {
+    "btn-sec-impressoras": "",
+    "btn-sec-filamentos": "",
+    "btn-sec-projetos": "",
+    "btn-sec-arquivos": ""
+  };
+
+  // =========================================================================
+  // 2. CONFIGURAÇÃO DOS ARQUIVOS PARA DOWNLOAD
+  // Quando tiver os arquivos no repositório, preencha abaixo:
   // =========================================================================
   const LISTA_ARQUIVOS = [
     {
@@ -419,6 +556,18 @@
       url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLArLRjTEWq_E_kiuRKHLUzwmdvE6cV1yGT1Bi5J6PI9OOCR0Zrl3OWS2ewR8fWSzHk0gP9TovJ2PR/pub?gid=2130623678&single=true&output=csv"
     }
   ];
+
+  function aplicarFotosBlocos() {
+    Object.entries(FOTOS_BLOCOS).forEach(([cardId, urlFoto]) => {
+      if (urlFoto && urlFoto.trim() !== "") {
+        const card = document.getElementById(cardId);
+        if (card) {
+          card.style.backgroundImage = `url('${urlFoto}')`;
+          card.classList.add("com-foto");
+        }
+      }
+    });
+  }
 
   function carregarTodas() {
     TABELAS.forEach(item => carregarPlanilha(item.id, item.url));
@@ -556,7 +705,9 @@
 
   function montarPainelProjetos(todasLinhas) {
     const container = document.getElementById("painel-projetos");
+    const detalhesContainer = document.getElementById("detalhes-projetos");
     container.innerHTML = "";
+    detalhesContainer.innerHTML = "";
 
     let tituloProjeto = "Enriquecimento Ambiental";
     let demanda = 0;
@@ -570,12 +721,20 @@
 
       if (idx === 0 && colA !== "" && colB === "") {
         tituloProjeto = colA;
-      } else if (rotuloNorm.includes("demanda")) {
-        demanda = extrairNumero(colB);
-      } else if (rotuloNorm.includes("efetivo")) {
-        efetivo = extrairNumero(colB);
-      } else if (rotuloNorm.includes("defeito")) {
-        defeitos = extrairNumero(colB);
+      } else {
+        if (rotuloNorm.includes("demanda")) demanda = extrairNumero(colB);
+        if (rotuloNorm.includes("efetivo")) efetivo = extrairNumero(colB);
+        if (rotuloNorm.includes("defeito")) defeitos = extrairNumero(colB);
+
+        if (colA !== "" && colB !== "") {
+          const box = document.createElement("div");
+          box.className = "detalhe-box";
+          box.innerHTML = `
+            <div class="detalhe-box-label">${escapeHtml(colA)}</div>
+            <div class="detalhe-box-valor">${escapeHtml(colB)}</div>
+          `;
+          detalhesContainer.appendChild(box);
+        }
       }
     });
 
@@ -589,7 +748,7 @@
       <div class="projeto-main">
         <div class="projeto-top">
           <div class="projeto-titulo">${escapeHtml(tituloProjeto)}</div>
-          <div class="projeto-numeros">${efetivo} / ${demanda}</div>
+          <div class="projeto-numeros">${efetivo}/${demanda}</div>
         </div>
         <div class="progress-track">
           <div class="progress-fill ${concluido ? "concluido" : ""}" style="width: ${pctBarra}%;"></div>
@@ -597,7 +756,7 @@
       </div>
       <div class="defeito-box ${defeitos === 0 ? "sem-defeito" : ""}">
         <div class="defeito-valor">${defeitos}</div>
-        <div class="defeito-label">Com defeito</div>
+        <div class="defeito-label">C/ Defeito</div>
       </div>
     `;
 
@@ -661,18 +820,30 @@
     });
   }
 
-  // "Ver Tudo" exibe apenas a barra de botões e o painel de Projetos (barra de progresso + defeitos).
-  function mostrarAba(secaoId, botao) {
-    document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
-    botao.classList.add("active");
+  // Abre ou fecha a seção correspondente ao clicar no bloco 2x2
+  function alternarSecao(secaoId, cardBtn) {
+    const secaoAlvo = document.getElementById(secaoId);
+    const jaEstavaAberta = secaoAlvo.style.display === "block";
 
-    const alvo = (secaoId === "todas") ? "sec-projetos" : secaoId;
+    fecharSecoes();
 
-    document.querySelectorAll(".secao-pagina").forEach(sec => {
-      sec.style.display = (sec.id === alvo) ? "block" : "none";
+    if (!jaEstavaAberta) {
+      secaoAlvo.style.display = "block";
+      cardBtn.classList.add("active");
+      secaoAlvo.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  function fecharSecoes() {
+    document.querySelectorAll(".secao-expandida").forEach(sec => {
+      sec.style.display = "none";
+    });
+    document.querySelectorAll(".menu-card").forEach(card => {
+      card.classList.remove("active");
     });
   }
 
+  aplicarFotosBlocos();
   montarListaArquivos();
   carregarTodas();
 </script>

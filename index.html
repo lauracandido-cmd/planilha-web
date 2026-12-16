@@ -222,6 +222,81 @@
       letter-spacing: 0.3px;
       margin-top: 5px;
     }
+
+    /* ESTILOS DA ABA ARQUIVOS */
+    .arquivos-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .arquivo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background-color: #fafbfc;
+      flex-wrap: wrap;
+    }
+    .arquivo-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .arquivo-badge {
+      flex-shrink: 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      background-color: #ebf8ff;
+      color: #2b6cb0;
+      border: 1px solid #bee3f8;
+      min-width: 44px;
+      text-align: center;
+    }
+    .arquivo-badge.pdf {
+      background-color: #fff5f5;
+      color: #c53030;
+      border-color: #feb2b2;
+    }
+    .arquivo-badge.docx, .arquivo-badge.doc {
+      background-color: #ebf8ff;
+      color: #2b6cb0;
+      border-color: #bee3f8;
+    }
+    .arquivo-titulo {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1a202c;
+      margin-bottom: 3px;
+    }
+    .arquivo-desc {
+      font-size: 13px;
+      color: #718096;
+    }
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: #2b6cb0;
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .btn-download:hover {
+      background-color: #2c5282;
+    }
+
     @media (max-width: 600px) {
       .projeto-item {
         flex-direction: column;
@@ -234,6 +309,13 @@
         gap: 8px;
         padding: 10px;
         box-sizing: border-box;
+      }
+      .arquivo-item {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn-download {
+        justify-content: center;
       }
     }
   </style>
@@ -251,10 +333,11 @@
     <button class="tab-btn" onclick="mostrarAba('sec-impressoras', this)">Impressoras</button>
     <button class="tab-btn" onclick="mostrarAba('sec-filamentos', this)">Filamentos</button>
     <button class="tab-btn" onclick="mostrarAba('sec-projetos', this)">Projetos</button>
+    <button class="tab-btn" onclick="mostrarAba('sec-arquivos', this)">Arquivos</button>
   </div>
 
   <!-- SEÇÃO 1: Impressoras -->
-  <div class="card secao" id="sec-impressoras">
+  <div class="card secao-inventario" id="sec-impressoras">
     <div class="section-header">
       <h2>Impressoras</h2>
       <input type="text" placeholder="Filtrar impressoras..." onkeyup="filtrarTabela('body-impressoras', this.value)">
@@ -269,7 +352,7 @@
   </div>
 
   <!-- SEÇÃO 2: Filamentos -->
-  <div class="card secao" id="sec-filamentos">
+  <div class="card secao-inventario" id="sec-filamentos">
     <div class="section-header">
       <h2>Filamentos</h2>
       <input type="text" placeholder="Filtrar filamentos..." onkeyup="filtrarTabela('body-filamentos', this.value)">
@@ -284,16 +367,44 @@
   </div>
 
   <!-- SEÇÃO 3: Projetos -->
-  <div class="card secao" id="sec-projetos">
+  <div class="card secao-inventario" id="sec-projetos">
     <div class="section-header">
       <h2>Projetos</h2>
     </div>
     <div class="status" id="status-projetos">Carregando dados...</div>
     <div id="painel-projetos" style="display: none;"></div>
   </div>
+
+  <!-- SEÇÃO 4: Arquivos (Exibida apenas ao clicar na aba "Arquivos") -->
+  <div class="card secao-extra" id="sec-arquivos" style="display: none;">
+    <div class="section-header">
+      <h2>Arquivos para Download</h2>
+      <input type="text" placeholder="Filtrar arquivos..." onkeyup="filtrarArquivos(this.value)">
+    </div>
+    <div class="arquivos-lista" id="lista-arquivos"></div>
+  </div>
 </div>
 
 <script>
+  // =========================================================================
+  // CONFIGURAÇÃO DOS ARQUIVOS PARA DOWNLOAD
+  // Envie os arquivos para o mesmo repositório do GitHub e preencha abaixo:
+  // =========================================================================
+  const LISTA_ARQUIVOS = [
+    {
+      titulo: "Manual do Laboratório LITS",
+      descricao: "Guia geral de uso dos equipamentos e boas práticas",
+      arquivo: "arquivos/manual-lits.pdf",
+      tipo: "PDF"
+    },
+    {
+      titulo: "Ficha Técnica - Enriquecimento Ambiental",
+      descricao: "Especificações e documentação editável do projeto",
+      arquivo: "arquivos/ficha-enriquecimento-ambiental.docx",
+      tipo: "DOCX"
+    }
+  ];
+
   const TABELAS = [
     {
       id: "impressoras",
@@ -427,7 +538,6 @@
     });
   }
 
-  // Extrai apenas o número de textos como "120 peças", "8", "6", etc.
   function extrairNumero(valor) {
     if (valor === undefined || valor === null) return 0;
     const match = String(valor).match(/-?\d+(?:[.,]\d+)?/);
@@ -444,7 +554,6 @@
       .trim();
   }
 
-  // Lê a estrutura vertical (Coluna A = rótulo | Coluna B = valor)
   function montarPainelProjetos(todasLinhas) {
     const container = document.getElementById("painel-projetos");
     container.innerHTML = "";
@@ -495,6 +604,37 @@
     container.appendChild(card);
   }
 
+  function montarListaArquivos() {
+    const listaEl = document.getElementById("lista-arquivos");
+    listaEl.innerHTML = "";
+
+    if (LISTA_ARQUIVOS.length === 0) {
+      listaEl.innerHTML = `<div class="status">Nenhum arquivo disponível no momento.</div>`;
+      return;
+    }
+
+    LISTA_ARQUIVOS.forEach(item => {
+      const tipoLimpo = (item.tipo || "DOC").toLowerCase();
+      const card = document.createElement("div");
+      card.className = "arquivo-item";
+
+      card.innerHTML = `
+        <div class="arquivo-info">
+          <div class="arquivo-badge ${escapeHtml(tipoLimpo)}">${escapeHtml(item.tipo || "DOC")}</div>
+          <div>
+            <div class="arquivo-titulo">${escapeHtml(item.titulo)}</div>
+            <div class="arquivo-desc">${escapeHtml(item.descricao || "")}</div>
+          </div>
+        </div>
+        <a class="btn-download" href="${escapeHtml(item.arquivo)}" download>
+          ↓ Baixar ${escapeHtml(item.tipo || "")}
+        </a>
+      `;
+
+      listaEl.appendChild(card);
+    });
+  }
+
   function escapeHtml(texto) {
     const div = document.createElement("div");
     div.textContent = texto;
@@ -511,15 +651,40 @@
     });
   }
 
+  function filtrarArquivos(termo) {
+    const filtro = termo.toLowerCase();
+    const itens = document.querySelectorAll("#lista-arquivos .arquivo-item");
+
+    itens.forEach(item => {
+      const textoItem = item.textContent.toLowerCase();
+      item.style.display = textoItem.includes(filtro) ? "flex" : "none";
+    });
+  }
+
+  // "Ver Tudo" exibe apenas as seções de inventário (Impressoras, Filamentos e Projetos).
+  // "Arquivos" abre exclusivamente a seção de downloads.
   function mostrarAba(secaoId, botao) {
     document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
     botao.classList.add("active");
 
-    document.querySelectorAll(".secao").forEach(sec => {
-      sec.style.display = (secaoId === "todas" || sec.id === secaoId) ? "block" : "none";
-    });
+    const secoesInventario = document.querySelectorAll(".secao-inventario");
+    const secaoArquivos = document.getElementById("sec-arquivos");
+
+    if (secaoId === "todas") {
+      secoesInventario.forEach(sec => sec.style.display = "block");
+      secaoArquivos.style.display = "none";
+    } else if (secaoId === "sec-arquivos") {
+      secoesInventario.forEach(sec => sec.style.display = "none");
+      secaoArquivos.style.display = "block";
+    } else {
+      secoesInventario.forEach(sec => {
+        sec.style.display = (sec.id === secaoId) ? "block" : "none";
+      });
+      secaoArquivos.style.display = "none";
+    }
   }
 
+  montarListaArquivos();
   carregarTodas();
 </script>
 
